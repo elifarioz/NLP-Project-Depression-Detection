@@ -1,0 +1,28 @@
+[project]
+name = "cs584-nlp-final"
+version = "0.1.0"
+description = "Depression detection from interview transcripts (DAIC-WOZ, EATD): TF-IDF and BERT/RoBERTa baselines"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy",
+    "pandas",
+    "scikit-learn",
+    "torch",
+    "transformers",
+    "ipykernel",
+    "jupyter",
+    "nbconvert",
+    # the notebooks run `%pip install -q transformers`, which needs pip in the venv
+    "pip",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu128", marker = "sys_platform == 'win32' or sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
