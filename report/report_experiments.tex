@@ -1,0 +1,165 @@
+% Datasets and Experiments -- preprocessing, methods details, results (from nlp_project_evaluation_v3.docx)
+\subsection{Data and Preprocessing}
+The preprocessing steps are described in Section~\ref{sec:methods}; Table~\ref{tab:datasets} summarizes the resulting corpora.
+\begin{table}[H]
+\centering\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Dataset} & \textbf{Participants (train / dev / test)} & \textbf{Depressed} & \textbf{Language} & \textbf{Words per text} & \textbf{Label / split} \\
+\midrule
+DAIC-WOZ & 189 (107 / 35 / 47) & 56 (30 / 12 / 14) & English & mean $\approx$1,440, max $\approx$4,550 & PHQ-8 $\geq$ 10;official split \\
+EATD & 162 (96 / 33 / 33) & 30 (18 / 6 / 6) & Chinese, machine-translated to English & mean 97, max 429 & SDS $\geq$ 53;own stratified 60/20/20 split \\
+\bottomrule
+\end{tabular}}
+\caption{Datasets after preprocessing. DAIC-WOZ uses the official split; EATD has no official split, so we split it ourselves with a fixed seed. SDS: Self-Rating Depression Scale~\cite{zung1965self}; PHQ-8: Patient Health Questionnaire~\cite{kroenke2009phq8}.}
+\label{tab:datasets}
+\end{table}
+
+\paragraph{Code and reproducibility.} All experiments are in the shared repository (\url{https://github.com/elifarioz/NLP-Project-Depression-Detection}). We re-ran the TF-IDF + LR search of that repository on the same data and obtained the reported test results (DAIC-WOZ: macro-F1 0.65, AUROC 0.74; EATD: macro-F1 0.55, AUROC 0.67), and the transformer tables in this report match the saved notebook outputs.
+
+\subsection{Within-Dataset Detection}
+Tables~\ref{tab:eatd} and~\ref{tab:daic} show test results; Figure~\ref{fig:within} summarises macro-F1 and AUROC. Bold marks the best mean in each column.
+
+\begin{table}[H]
+\centering\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+\textbf{Model} & \textbf{Acc.} & \textbf{ND F1} & \textbf{Dep. P} & \textbf{Dep. R} & \textbf{Dep. F1} & \textbf{Macro-F1} & \textbf{Weighted F1} & \textbf{AUROC} \\
+\midrule
+TF-IDF + LR & 0.70 & 0.81 & 0.25 & 0.33 & 0.29 & 0.55 & 0.71 & 0.67 \\
+BERT-Base & 0.75 $\pm$ 0.07 & 0.85 $\pm$ 0.05 & 0.21 $\pm$ 0.22 & 0.17 $\pm$ 0.20 & 0.17 $\pm$ 0.18 & 0.51 $\pm$ 0.10 & 0.73 $\pm$ 0.05 & 0.55 $\pm$ 0.20 \\
+BERT-Window & 0.71 $\pm$ 0.11 & 0.81 $\pm$ 0.10 & 0.26 $\pm$ 0.18 & 0.30 $\pm$ 0.22 & 0.24 $\pm$ 0.14 & 0.53 $\pm$ 0.07 & 0.71 $\pm$ 0.07 & 0.67 $\pm$ 0.05 \\
+RoBERTa-Base & \textbf{0.78 $\pm$ 0.03} & \textbf{0.87 $\pm$ 0.03} & \textbf{0.30 $\pm$ 0.19} & 0.20 $\pm$ 0.14 & 0.23 $\pm$ 0.14 & 0.55 $\pm$ 0.07 & \textbf{0.76 $\pm$ 0.03} & 0.59 $\pm$ 0.10 \\
+RoBERTa-Window & 0.74 $\pm$ 0.06 & 0.83 $\pm$ 0.06 & 0.29 $\pm$ 0.17 & \textbf{0.37 $\pm$ 0.25} & \textbf{0.31 $\pm$ 0.18} & \textbf{0.57 $\pm$ 0.09} & 0.74 $\pm$ 0.05 & \textbf{0.71 $\pm$ 0.08} \\
+\bottomrule
+\end{tabular}}
+\caption{Within-dataset results on EATD (33 test participants, 6 depressed); mean $\pm$ std over 5 seeds for transformers, TF-IDF + LR is a single run. Dep.: depression class; ND: non-depression class.}
+\label{tab:eatd}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+\textbf{Model} & \textbf{Acc.} & \textbf{ND F1} & \textbf{Dep. P} & \textbf{Dep. R} & \textbf{Dep. F1} & \textbf{Macro-F1} & \textbf{Weighted F1} & \textbf{AUROC} \\
+\midrule
+TF-IDF + LR & \textbf{0.72} & \textbf{0.81} & \textbf{0.55} & 0.43 & 0.48 & \textbf{0.65} & \textbf{0.71} & 0.74 \\
+BERT-Base & 0.64 $\pm$ 0.10 & 0.74 $\pm$ 0.07 & 0.48 $\pm$ 0.32 & 0.39 $\pm$ 0.33 & 0.34 $\pm$ 0.22 & 0.54 $\pm$ 0.12 & 0.62 $\pm$ 0.09 & 0.66 $\pm$ 0.11 \\
+BERT-Window & 0.64 $\pm$ 0.06 & 0.71 $\pm$ 0.09 & 0.34 $\pm$ 0.20 & \textbf{0.59 $\pm$ 0.35} & 0.43 $\pm$ 0.24 & 0.57 $\pm$ 0.10 & 0.63 $\pm$ 0.06 & 0.72 $\pm$ 0.06 \\
+RoBERTa-Base & 0.68 $\pm$ 0.02 & 0.79 $\pm$ 0.04 & 0.18 $\pm$ 0.24 & 0.23 $\pm$ 0.33 & 0.20 $\pm$ 0.27 & 0.49 $\pm$ 0.12 & 0.61 $\pm$ 0.05 & 0.72 $\pm$ 0.04 \\
+RoBERTa-Window & 0.69 $\pm$ 0.07 & 0.76 $\pm$ 0.08 & 0.50 $\pm$ 0.08 & \textbf{0.59 $\pm$ 0.18} & \textbf{0.52 $\pm$ 0.08} & 0.64 $\pm$ 0.05 & 0.69 $\pm$ 0.06 & \textbf{0.75 $\pm$ 0.06} \\
+\bottomrule
+\end{tabular}}
+\caption{Within-dataset results on DAIC-WOZ (47 test participants, 14 depressed); same protocol as Table~\ref{tab:eatd}.}
+\label{tab:daic}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figs/within_dataset_results.png}
+\caption{Macro-F1 and AUROC on the test sets (error bars: std over 5 seeds; dashed line: chance-level AUROC).}
+\label{fig:within}
+\end{figure}
+
+\paragraph{Parameter sensitivity.} Table~\ref{tab:lr} gives the dev AUROC for each learning rate; the best learning rate depends strongly on the model and dataset.
+
+\begin{table}[H]
+\centering\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Dev AUROC (seed 42)} & \textbf{EATD 1e-5} & \textbf{EATD 2e-5} & \textbf{EATD 5e-5} & \textbf{DAIC 1e-5} & \textbf{DAIC 2e-5} & \textbf{DAIC 5e-5} \\
+\midrule
+BERT-Base & 0.593 & 0.611 & \textbf{0.698} & \textbf{0.533} & 0.370 & 0.529 \\
+BERT-Window & 0.617 & \textbf{0.636} & 0.500 & 0.641 & 0.736 & \textbf{0.786} \\
+RoBERTa-Base & 0.623 & 0.765 & \textbf{0.809} & 0.649 & \textbf{0.667} & 0.620 \\
+RoBERTa-Window & 0.630 & 0.778 & \textbf{0.846} & \textbf{0.830} & 0.670 & 0.688 \\
+\bottomrule
+\end{tabular}}
+\caption{Dev AUROC for each learning rate (single run, seed 42, first search; differences between learning rates therefore also reflect training noise, and the EATD dev set has only 6 depressed participants).}
+\label{tab:lr}
+\end{table}
+
+\paragraph{Findings.}
+\emph{Window helps on long texts:} on DAIC-WOZ, RoBERTa-Window improves over RoBERTa-Base in depression F1 (0.20 $\rightarrow$ 0.52), macro-F1 (0.49 $\rightarrow$ 0.64)
+and AUROC (0.72 $\rightarrow$ 0.75), with a much smaller spread in depression F1. For BERT the gain is smaller and within noise (macro-F1 0.54 $\rightarrow$ 0.57),
+which fits the fact that Base discards most of each transcript.
+\emph{The simple baseline is competitive:} on DAIC-WOZ, TF-IDF + LR (macro-F1 0.65, AUROC 0.74) is almost the same as the best transformer.
+\emph{EATD is too small to rank models:} AUROC ranges from 0.55 to 0.71 with std up to 0.20, and one prediction changes depression recall by 17 points;
+Base and Window receive almost the same input on EATD (mean 97 words), so their differences mostly reflect training noise.
+\emph{Weighted metrics hide the minority class:} non-depression F1 is high (0.71 to 0.87) while depression F1 is low (0.17 to 0.52), so macro-F1 and AUROC are more informative.
+
+\paragraph{Limitations and plan.} Limitations: very small EATD test sets; hyperparameters chosen on small dev sets; EATD relies on machine translation and our own split;
+participant 440 comes from a different transcript source; TF-IDF used cross-validation on train+dev while the transformers used the dev set.
+Planned next: a combined-dataset evaluation compared with the within- and cross-dataset results, E-DAIC as a third corpus, and LLM-based classifiers.
+
+\subsection{Ablation: Effect of Sliding Windows}
+Table~\ref{tab:ablation} removes the sliding-window component (Window $\rightarrow$ Base) and shows what is lost. On DAIC-WOZ, whose transcripts are far longer than 512 tokens, windowing improves every model, most clearly for RoBERTa (macro-F1 +0.15, depression F1 0.20 $\rightarrow$ 0.52). On EATD the gain in AUROC is larger than the gain in macro-F1, but the standard deviations are up to 0.20, and Base and Window see almost the same short input, so we do not consider this difference reliable.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{llcccccc}
+\toprule
+ & & \multicolumn{3}{c}{\textbf{Macro-F1}} & \multicolumn{3}{c}{\textbf{AUROC}} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+\textbf{Dataset} & \textbf{Model} & Base & Window & $\Delta$ & Base & Window & $\Delta$ \\
+\midrule
+DAIC-WOZ & BERT & 0.54 & 0.57 & +0.03 & 0.66 & 0.72 & +0.06 \\
+DAIC-WOZ & RoBERTa & 0.49 & 0.64 & +0.15 & 0.72 & 0.75 & +0.03 \\
+EATD & BERT & 0.51 & 0.53 & +0.02 & 0.55 & 0.67 & +0.12 \\
+EATD & RoBERTa & 0.55 & 0.57 & +0.02 & 0.59 & 0.71 & +0.12 \\
+\bottomrule
+\end{tabular}
+\caption{Ablation of the sliding-window strategy (test-set means over 5 seeds, from Tables~\ref{tab:eatd} and~\ref{tab:daic}).}
+\label{tab:ablation}
+\end{table}
+
+\subsection{Cross-Dataset Detection}
+Models are trained on one dataset and tested on all participants of the other (DAIC-WOZ: 189, EATD: 162), with the same training, learning rates and 5 seeds as before;
+the threshold comes from the source data only. Tables~\ref{tab:xdaic} and~\ref{tab:xeatd} show the results; bold marks the best AUROC (the other columns depend strongly on the threshold).
+
+\begin{table}[H]
+\centering\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+\textbf{Model} & \textbf{Acc.} & \textbf{ND F1} & \textbf{Dep. P} & \textbf{Dep. R} & \textbf{Dep. F1} & \textbf{Macro-F1} & \textbf{Weighted F1} & \textbf{AUROC} \\
+\midrule
+TF-IDF + LR & 0.51 & 0.61 & 0.30 & 0.46 & 0.36 & 0.48 & 0.53 & 0.50 \\
+BERT-Base & 0.70 $\pm$ 0.01 & 0.82 $\pm$ 0.01 & 0.07 $\pm$ 0.15 & 0.02 $\pm$ 0.05 & 0.03 $\pm$ 0.07 & 0.43 $\pm$ 0.03 & 0.59 $\pm$ 0.01 & 0.47 $\pm$ 0.02 \\
+BERT-Window & 0.62 $\pm$ 0.18 & 0.66 $\pm$ 0.37 & 0.06 $\pm$ 0.13 & 0.20 $\pm$ 0.45 & 0.09 $\pm$ 0.20 & 0.38 $\pm$ 0.08 & 0.49 $\pm$ 0.20 & 0.49 $\pm$ 0.06 \\
+RoBERTa-Base & 0.68 $\pm$ 0.03 & 0.81 $\pm$ 0.03 & 0.22 $\pm$ 0.22 & 0.09 $\pm$ 0.11 & 0.13 $\pm$ 0.14 & 0.47 $\pm$ 0.06 & 0.60 $\pm$ 0.03 & \textbf{0.56 $\pm$ 0.04} \\
+RoBERTa-Window & 0.56 $\pm$ 0.18 & 0.56 $\pm$ 0.36 & 0.40 $\pm$ 0.09 & 0.50 $\pm$ 0.41 & 0.34 $\pm$ 0.18 & 0.45 $\pm$ 0.15 & 0.50 $\pm$ 0.22 & 0.55 $\pm$ 0.04 \\
+\bottomrule
+\end{tabular}}
+\caption{Cross-dataset results, trained on EATD and tested on DAIC-WOZ (189 participants, 56 depressed). The threshold is chosen on the source data only.}
+\label{tab:xdaic}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+\textbf{Model} & \textbf{Acc.} & \textbf{ND F1} & \textbf{Dep. P} & \textbf{Dep. R} & \textbf{Dep. F1} & \textbf{Macro-F1} & \textbf{Weighted F1} & \textbf{AUROC} \\
+\midrule
+TF-IDF + LR & 0.77 & 0.86 & 0.21 & 0.10 & 0.14 & 0.50 & 0.73 & 0.50 \\
+BERT-Base & 0.36 $\pm$ 0.26 & 0.31 $\pm$ 0.38 & 0.15 $\pm$ 0.08 & 0.71 $\pm$ 0.42 & 0.24 $\pm$ 0.14 & 0.27 $\pm$ 0.14 & 0.29 $\pm$ 0.29 & 0.49 $\pm$ 0.05 \\
+BERT-Window & 0.41 $\pm$ 0.21 & 0.43 $\pm$ 0.32 & 0.19 $\pm$ 0.01 & 0.66 $\pm$ 0.35 & 0.28 $\pm$ 0.06 & 0.35 $\pm$ 0.14 & 0.40 $\pm$ 0.25 & 0.51 $\pm$ 0.05 \\
+RoBERTa-Base & 0.19 $\pm$ 0.02 & 0.02 $\pm$ 0.04 & 0.19 $\pm$ 0.00 & 0.99 $\pm$ 0.02 & 0.31 $\pm$ 0.00 & 0.17 $\pm$ 0.02 & 0.08 $\pm$ 0.04 & 0.50 $\pm$ 0.03 \\
+RoBERTa-Window & 0.44 $\pm$ 0.28 & 0.41 $\pm$ 0.40 & 0.15 $\pm$ 0.09 & 0.63 $\pm$ 0.47 & 0.24 $\pm$ 0.14 & 0.32 $\pm$ 0.14 & 0.38 $\pm$ 0.30 & \textbf{0.54 $\pm$ 0.02} \\
+\bottomrule
+\end{tabular}}
+\caption{Cross-dataset results, trained on DAIC-WOZ and tested on EATD (162 participants, 30 depressed).}
+\label{tab:xeatd}
+\end{table}
+
+\paragraph{Findings.}
+\emph{No transfer:} in both directions AUROC is close to chance (0.47 to 0.56 for EATD $\rightarrow$ DAIC-WOZ, 0.49 to 0.54 for DAIC-WOZ $\rightarrow$ EATD), much lower than the
+within-dataset AUROC (0.55 to 0.75). \emph{No model or strategy stands out:} the highest values are RoBERTa-Base on DAIC-WOZ ($0.56\pm0.04$) and RoBERTa-Window on EATD ($0.54\pm0.02$),
+and TF-IDF + LR is not better (about 0.50). \emph{Thresholds do not transfer:} RoBERTa-Base trained on DAIC-WOZ labels almost everyone in EATD as depressed (depression recall 0.99),
+while BERT-Base trained on EATD labels almost everyone in DAIC-WOZ as not depressed (recall 0.02), so F1 values are unstable and AUROC is more reliable.
+The likely reasons (language source, interview format, questionnaire) are examined in the next subsection.

@@ -1,0 +1,33 @@
+% Methods (midterm): details, reasons for the choices, challenges
+Our pipeline has four steps: (i) turn each corpus into one table of participant texts and labels, (ii) train and tune three families of classifiers, (iii) evaluate them within and across datasets, and (iv) compare the language of the two corpora and relate the differences to the results.
+
+\paragraph{Preprocessing.}
+For DAIC-WOZ we keep only the participant's answers (the scripted questions of the virtual interviewer Ellie are removed), delete annotation tags such as \texttt{<synch>}, and lowercase the text.
+For EATD we use the English machine translation of the three answers of each participant, concatenated into one text. Stop words and fillers are kept for the transformers, which need natural sentences.
+Labels come from each corpus' own instrument (PHQ-8 $\geq 10$ for DAIC-WOZ, SDS $\geq 53$ for EATD); DAIC-WOZ uses the official train/dev/test split, EATD a stratified 60/20/20 split with a fixed seed.
+
+\paragraph{TF-IDF + Logistic Regression (baseline).}
+Word or character n-gram TF-IDF features feed a logistic regression with balanced class weights. We chose it because it is fast, interpretable and strong on small data, so it shows whether a large pretrained model is needed at all.
+Hyperparameters (analyzer, n-gram range, \texttt{min\_df}, \texttt{max\_df}, \texttt{max\_features}, stop words, sublinear TF, IDF, L1/L2 penalty, $C$) are found by a random search of 120 candidates with repeated 5-fold cross-validation (3 repeats) on train+dev, scored by AUROC; the final model is fitted on train+dev and evaluated once on test. The decision threshold is tuned on out-of-fold predictions to maximize macro-F1.
+
+\paragraph{BERT and RoBERTa.}
+\texttt{bert-base-uncased} and \texttt{roberta-base} are fine-tuned end to end with a class-weighted cross-entropy loss, because contextual representations can capture meaning that word counts miss; RoBERTa uses a more robust pretraining. Training uses AdamW~\cite{loshchilov2019decoupled} (weight decay 0.01), 10\% warmup with linear decay, batch size 8 (EATD) or 4 (DAIC-WOZ), up to 10 epochs with early stopping on dev AUROC (patience 3), and a learning rate chosen from $\{10^{-5}, 2\cdot 10^{-5}, 5\cdot 10^{-5}\}$ on dev AUROC. The chosen configuration is retrained with 5 random seeds and we report mean $\pm$ standard deviation. Models are implemented with Hugging Face Transformers~\cite{wolf2020transformers} and scikit-learn~\cite{pedregosa2011scikit}.
+
+\paragraph{Long transcripts: Base vs.\ Window.}
+BERT-style encoders accept 512 tokens, but an average DAIC-WOZ transcript is about 1,440 words. \emph{Base} keeps only the first 510 tokens. \emph{Window} splits the whole transcript into 510-token chunks with 50\% overlap, classifies every chunk and averages the chunk probabilities, a long-text strategy also studied for I-DAIC~\cite{sood2023enhancing}. Comparing the two is our main ablation: it tells us how much information beyond the first 510 tokens matters. On EATD (mean 97 words) the two strategies see almost the same input.
+
+\paragraph{Linguistic analysis (Task 3).}
+To explain the cross-dataset results we compare the corpora with (a) lexicon-based rates (first-person pronouns, negative-emotion words, fillers, hedges, type--token ratio), (b) a TF-IDF classifier that tries to tell the two corpora apart, and (c) 12 ratings (0--5) of clinically motivated dimensions (e.g.\ negative affect, hopelessness, sleep problems, self-focus, future orientation) produced by an LLM (\texttt{gpt-4o-mini}~\cite{openai2024gpt4omini}) from the participant's text only. Differences between depressed and non-depressed participants are summarized by Cohen's $d$ and Mann--Whitney tests within each corpus, and a logistic regression on the 12 ratings is evaluated within and across corpora. LLM ratings give interpretable, comparable features for texts that differ greatly in length and style, which bag-of-words statistics alone cannot.
+
+\paragraph{Task 1 features: length, topics and embeddings.}
+Segment length is the mean number of words per participant utterance (DAIC-WOZ, one transcript row) or per sentence (EATD, split at ``.'', ``?'' and ``!''). Topics come from a six-topic latent Dirichlet allocation model~\cite{blei2003lda} fitted on both corpora (English stop words removed, words in at least 5 texts and at most 50\% of the texts); the distance between the mean topic distributions of the two corpora is the Jensen--Shannon divergence~\cite{lin1991divergence}. Semantic representations are \texttt{text-embedding-3-small} embeddings of each text (first 5,500 words), used for a corpus classifier, centroid distances, and logistic-regression depression classifiers within and across corpora.
+
+\paragraph{Combined-dataset and Chinese--English protocols.}
+For the combined setting, the training and development sets of both corpora are pooled; every model is trained once on the pooled data and tested separately on each corpus. For Q3, the original Chinese answers and two English translations of EATD (M2M-100~\cite{fan2021m2m} with 1.2B and 418M parameters, provided with the dataset) are fed to the same TF-IDF + LR pipeline (character $n$-grams for Chinese, since no word segmentation is applied).
+
+\paragraph{Challenges and how they were addressed.}
+\emph{Class imbalance and majority-class collapse:} a first baseline predicted ``not depressed'' for everyone; we added class weights, selected models by AUROC and tuned the threshold separately (on dev or out-of-fold data, never on the test set).
+\emph{Long inputs:} handled by the Window strategy.
+\emph{Instability on small data:} EATD has only 6 depressed test participants, so we average 5 seeds and report standard deviations.
+\emph{Corrupted archive:} participant 440 of DAIC-WOZ could not be extracted, so we use its transcript from the E-DAIC release.
+\emph{Still open:} human validation of the LLM ratings, correction for multiple comparisons, and the combined-dataset experiment.

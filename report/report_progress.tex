@@ -1,0 +1,21 @@
+% Introduction -- progress, milestones and challenges
+\paragraph{Progress so far.}
+We treat depression detection as binary text classification on DAIC-WOZ~\cite{gratch2014distress,ringeval2019avec} (English) and EATD~\cite{shen2022automatic} (Chinese, used in its English machine translation),
+comparing a tuned TF-IDF + Logistic Regression baseline with fine-tuned BERT~\cite{devlin2019bert} and RoBERTa~\cite{liu2019roberta}, each with either
+truncation (Base) or sliding windows (Window) for long transcripts; results are averaged over five random seeds. On DAIC-WOZ, RoBERTa-Window (macro-F1 0.64, AUROC 0.75) is almost the
+same as TF-IDF + LR (0.65, 0.74) and clearly better than RoBERTa-Base (0.49, 0.72). On EATD all models are weak (AUROC 0.55 to 0.71) and noisy because only
+30 participants are depressed. In cross-dataset tests no model transfers: AUROC stays close to chance (0.47 to 0.56). Training on both corpora (Section~\ref{sec:combined}) does not remove the gap.
+The corpora differ strongly in length, topics and embeddings (Section~\ref{sec:task1}), and the depression-related cues that are strong in DAIC-WOZ are absent from the English translation of EATD (Section~\ref{sec:task3}); the original Chinese text keeps more signal than the translation (Section~\ref{sec:q3}).
+
+\paragraph{Milestones.}
+(i) Both datasets were obtained, cleaned and turned into one table per dataset (id, label, split, text);
+(ii) a tuned TF-IDF + LR baseline and fine-tuned BERT and RoBERTa (Base and Window) were built for each dataset;
+(iii) all models were evaluated on held-out test sets with 5 seeds, including sensitivity to the learning rate;
+(iv) cross-dataset and combined-dataset tests were run with the same models and seeds; (v) the lexical, topic and semantic characteristics of the corpora (Task 1) and their link to model performance (Task 3) were analysed;
+(vi) the original Chinese and the translated EATD texts were compared (Q3).
+
+\paragraph{Challenges and how they were handled.}
+Two main problems are imbalanced labels (30\% depressed in DAIC-WOZ, 19\% in EATD) and transcripts longer than the 512-token limit of BERT-style models.
+\emph{Participant 440 (DAIC-WOZ):} the archive would not open, so we use its transcript from the E-DAIC release (speech-recognition output of the participant only)
+converted to the common format. \emph{Collapse to the majority class:} a first baseline predicted ``not depressed'' for everyone; we added
+class weights, selected models by AUROC and tuned the decision threshold separately.
