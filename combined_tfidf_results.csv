@@ -1,0 +1,3 @@
+test_on,model,thr,accuracy,nd_precision,nd_recall,nd_f1,precision,recall,f1,macro_f1,weighted_precision,weighted_recall,weighted_f1,auroc,within_auroc,delta_auroc
+DAIC-WOZ,TF-IDF + LR,0.37,0.638,0.864,0.576,0.691,0.44,0.786,0.564,0.628,0.737,0.638,0.653,0.781,0.742,0.039
+EATD,TF-IDF + LR,0.37,0.667,0.808,0.778,0.792,0.143,0.167,0.154,0.473,0.687,0.667,0.676,0.574,0.673,-0.099

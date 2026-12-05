@@ -42,9 +42,13 @@ data preparation: `data/daicwoz.csv` (189 participants, official split) and `dat
 | 2 | `01_daicwoz_bert.ipynb` | `data/daicwoz.csv` | `daicwoz_transformer_results.csv` (LR search), `daicwoz_multiseed_runs.csv` (5 seeds) |
 | 3 | `02_eatd.ipynb` | `mentalHealth_bt.json`, `data/eatd_sds_scores.csv` | `data/eatd.csv`, `eatd_transformer_results.csv`, `eatd_multiseed_runs.csv` |
 | 4 | `03_cross_dataset.ipynb` | both `data/*.csv`, both `*_transformer_results.csv` (for the selected learning rates) | `cross_tfidf_results.csv`, `cross_transformer_runs.csv` |
+| 5 | `04_linguistic_analysis.ipynb` (Task 1) | both `data/*.csv`, `all_csv_nlp/` | printed lexical statistics, comparison plots (PNGs in the working directory) |
+| 6 | `05_combined_dataset.ipynb` | both `data/*.csv` | `combined_tfidf_results.csv` |
+| 7 | `06_q3_chinese_vs_translation.ipynb` (Q3) | `mentalHealth_bt.json`, `data/eatd.csv`, `data/eatd_sds_scores.csv` | `q3_tfidf_results.csv` |
 
 Steps 1 and 3 can run in either order; step 4 needs the learning rates selected in steps 2 and 3
-(otherwise it silently falls back to lr = 2e-5 and the numbers differ from the report).
+(otherwise it silently falls back to lr = 2e-5 and the numbers differ from the report). Steps 5-7
+are independent of each other and of steps 2 and 4.
 
 ## Where each reported result comes from
 
@@ -55,7 +59,11 @@ Steps 1 and 3 can run in either order; step 4 needs the learning rates selected 
 | EATD TF-IDF + LR row | `02_eatd.ipynb` |
 | EATD BERT/RoBERTa rows + learning-rate sensitivity | `02_eatd.ipynb` → `eatd_transformer_results.csv`, `eatd_multiseed_runs.csv` |
 | Cross-dataset tables (both directions) | `03_cross_dataset.ipynb` → `cross_tfidf_results.csv`, `cross_transformer_runs.csv` |
-| Task 1 (lexical / topics / embeddings), Task 3 (LLM ratings), combined-dataset and Chinese–English (Q3) experiments | analysis scripts being integrated from the team members' working branches |
+| Within-dataset results figure (`report/figs/within_dataset_results.png`) | `analysis/make_within_fig.py` (reads the two multiseed CSVs) |
+| Task 1 lexical statistics and MiniLM embedding plots | `04_linguistic_analysis.ipynb` |
+| Combined-dataset table | `05_combined_dataset.ipynb` → `combined_tfidf_results.csv` |
+| Q3 table (Chinese vs. translations) | `06_q3_chinese_vs_translation.ipynb` → `q3_tfidf_results.csv` |
+| Task 1 LDA topic table and OpenAI (`text-embedding-3-small`) numbers; Task 3 LLM ratings | analysis scripts still to be integrated from the team (require the OpenAI API and the cached ratings) |
 
 ## Reproducibility notes
 

@@ -12,6 +12,8 @@ dependencies = [
     "ipykernel",
     "jupyter",
     "nbconvert",
+    "matplotlib>=3.11.2",
+    "sentence-transformers>=6.3.0",
 ]
 
 [tool.uv]
