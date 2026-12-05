@@ -23,11 +23,11 @@ To explain the cross-dataset results we compare the corpora with (a) lexicon-bas
 Segment length is the mean number of words per participant utterance (DAIC-WOZ, one transcript row) or per sentence (EATD, split at ``.'', ``?'' and ``!''). Topics come from a six-topic latent Dirichlet allocation model~\cite{blei2003lda} fitted on both corpora (English stop words removed, words in at least 5 texts and at most 50\% of the texts); the distance between the mean topic distributions of the two corpora is the Jensen--Shannon divergence~\cite{lin1991divergence}. Semantic representations are \texttt{text-embedding-3-small} embeddings of each text (first 5,500 words), used for a corpus classifier, centroid distances, and logistic-regression depression classifiers within and across corpora.
 
 \paragraph{Combined-dataset and Chinese--English protocols.}
-For the combined setting, the training and development sets of both corpora are pooled; every model is trained once on the pooled data and tested separately on each corpus. For Q3, the original Chinese answers and two English translations of EATD (M2M-100~\cite{fan2021m2m} with 1.2B and 418M parameters, provided with the dataset) are fed to the same TF-IDF + LR pipeline (character $n$-grams for Chinese, since no word segmentation is applied).
+For the combined setting, the training and development sets of both corpora are pooled; the TF-IDF + LR model is trained once on the pooled data and tested separately on each corpus. For Q3, the original Chinese answers and two English translations of EATD (M2M-100~\cite{fan2021m2m} with 1.2B and 418M parameters, provided with the dataset) are fed to the same TF-IDF + LR pipeline (character $n$-grams for Chinese, since no word segmentation is applied).
 
 \paragraph{Challenges and how they were addressed.}
 \emph{Class imbalance and majority-class collapse:} a first baseline predicted ``not depressed'' for everyone; we added class weights, selected models by AUROC and tuned the threshold separately (on dev or out-of-fold data, never on the test set).
 \emph{Long inputs:} handled by the Window strategy.
 \emph{Instability on small data:} EATD has only 6 depressed test participants, so we average 5 seeds and report standard deviations.
 \emph{Corrupted archive:} participant 440 of DAIC-WOZ could not be extracted, so we use its transcript from the E-DAIC release.
-\emph{Still open:} human validation of the LLM ratings, correction for multiple comparisons, and the combined-dataset experiment.
+\emph{Still open:} human validation of the LLM ratings and correction for multiple comparisons.

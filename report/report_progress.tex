@@ -2,9 +2,9 @@
 \paragraph{Progress so far.}
 We treat depression detection as binary text classification on DAIC-WOZ~\cite{gratch2014distress,ringeval2019avec} (English) and EATD~\cite{shen2022automatic} (Chinese, used in its English machine translation),
 comparing a tuned TF-IDF + Logistic Regression baseline with fine-tuned BERT~\cite{devlin2019bert} and RoBERTa~\cite{liu2019roberta}, each with either
-truncation (Base) or sliding windows (Window) for long transcripts; results are averaged over five random seeds. On DAIC-WOZ, RoBERTa-Window (macro-F1 0.64, AUROC 0.75) is almost the
-same as TF-IDF + LR (0.65, 0.74) and clearly better than RoBERTa-Base (0.49, 0.72). On EATD all models are weak (AUROC 0.55 to 0.71) and noisy because only
-30 participants are depressed. In cross-dataset tests no model transfers: AUROC stays close to chance (0.47 to 0.56). Training on both corpora (Section~\ref{sec:combined}) does not remove the gap.
+truncation (Base) or sliding windows (Window) for long transcripts; results are averaged over five random seeds. On DAIC-WOZ the best transformers (RoBERTa,
+macro-F1 0.60 to 0.62, AUROC 0.73 to 0.74) are almost the same as TF-IDF + LR (0.65, 0.74). On EATD all models are weak (AUROC 0.54 to 0.71) and noisy because only
+30 participants are depressed. In cross-dataset tests no model transfers: AUROC stays close to chance (0.45 to 0.56). Training on both corpora (Section~\ref{sec:combined}) does not remove the gap.
 The corpora differ strongly in length, topics and embeddings (Section~\ref{sec:task1}), and the depression-related cues that are strong in DAIC-WOZ are absent from the English translation of EATD (Section~\ref{sec:task3}); the original Chinese text keeps more signal than the translation (Section~\ref{sec:q3}).
 
 \paragraph{Milestones.}

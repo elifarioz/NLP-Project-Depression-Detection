@@ -10,13 +10,13 @@ Q3 asks whether machine translation adds or removes patterns that models rely on
 \cmidrule(lr){2-4}\cmidrule(lr){5-5}
 \textbf{EATD version} & Macro-F1 & $F1_{\text{dep}}$ & AUROC & CV AUROC \\
 \midrule
-Chinese (original) & 0.66 & 0.46 & 0.71 & 0.70 \\
-English (M2M-100 1.2B) & 0.55 & 0.29 & 0.67 & 0.55 \\
-English (M2M-100 418M) & 0.59 & 0.42 & 0.70 & 0.51 \\
+Chinese (original) & 0.67 & 0.46 & 0.71 & 0.67 \\
+English (M2M-100 1.2B) & 0.55 & 0.29 & 0.67 & 0.57 \\
+English (M2M-100 418M) & 0.59 & 0.42 & 0.70 & 0.49 \\
 \bottomrule
 \end{tabular}
 \caption{TF-IDF + LR on the original Chinese and the two English translations of EATD (tuned model on the fixed test split; fixed untuned model in 5$\times$5-fold cross-validation).}
 \label{tab:q3}
 \end{table}
 
-On the fixed test split the original Chinese is better than the 1.2B translation used in our experiments (AUROC 0.71 versus 0.67; macro-F1 0.66 versus 0.55), and the more stable cross-validation over all participants shows a larger gap (0.70 versus 0.55 and 0.51). This suggests that translation removes part of the signal that a bag-of-words model finds in the original answers. The conclusion is tentative: the Chinese and English models use different tokenizations (characters versus words and character $n$-grams), 6 depressed test participants give wide uncertainty, and we did not test a transformer on Chinese text. It also qualifies our earlier statement that EATD's labels carry almost no linguistic signal: this holds for the English translation used in the cross-dataset experiments, but not for the original Chinese.
+On the fixed test split the original Chinese is better than the 1.2B translation used in our experiments (AUROC 0.71 versus 0.67; macro-F1 0.67 versus 0.55), and the more stable cross-validation over all participants shows a larger gap (0.67 versus 0.57 and 0.49). This suggests that translation removes part of the signal that a bag-of-words model finds in the original answers. The conclusion is tentative: the Chinese and English models use different tokenizations (characters versus words and character $n$-grams), 6 depressed test participants give wide uncertainty, and we did not test a transformer on Chinese text. It also qualifies our earlier statement that EATD's labels carry almost no linguistic signal: this holds for the English translation used in the cross-dataset experiments, but not for the original Chinese.
