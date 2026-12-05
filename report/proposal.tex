@@ -1,0 +1,163 @@
+\documentclass{article}
+
+% preprint version of the NeurIPS 2024 style
+\usepackage[preprint]{neurips_2024}
+
+\usepackage[utf8]{inputenc} % allow utf-8 input
+\usepackage[T1]{fontenc} % use 8-bit T1 fonts
+\usepackage{hyperref} % hyperlinks
+\usepackage{url} % simple URL typesetting
+\usepackage{booktabs} % professional-quality tables
+\usepackage{amsfonts} % blackboard math symbols
+\usepackage{nicefrac} % compact symbols for 1/2, etc.
+\usepackage{microtype} % microtypography
+\usepackage{xcolor} % colors
+\usepackage[pdftex]{graphicx}
+\usepackage{multirow}
+\usepackage{amsmath}
+\usepackage{float}
+
+\title{Comparing Linguistic Characteristics and Cross-Dataset Generalization for Depression Detection}
+
+\author{%
+Elif Arioz\\
+Stevens Institute of Technology \\
+\texttt{earioz@stevens.com} \\
+\AND
+ChienHua(Liam) Li \\
+Stevens Institute of Technology \\
+\texttt{lchienhu@stevens.edu} \\
+\And
+Jou Chun(Selina) Lai \\
+Stevens Institute of Technology \\
+\texttt{jlai10@stevens.edu} \\
+\And
+Jiazhou(Jojo) Wang \\
+Stevens Institute of Technology \\
+\texttt{jwang270@stevens.edu} \\
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We study whether depression-detection models trained on one interview corpus work on another, and whether differences in language explain the gap. We compare a tuned TF-IDF + logistic regression baseline with fine-tuned BERT and RoBERTa (truncation vs.\ sliding windows) on DAIC-WOZ (English clinical interviews, 189 participants) and EATD (Chinese interviews machine-translated into English, 162 participants). Within a corpus, RoBERTa with sliding windows reaches macro-F1 0.64 and AUROC 0.75 on DAIC-WOZ, almost the same as the tuned baseline; EATD is too small to rank models. Across corpora no model transfers (AUROC 0.47--0.56), and training on both corpora does not close the gap. The corpora differ strongly in length, topics and embeddings, and depression-related cues that are strong in DAIC-WOZ (negative affect, hopelessness, sleep problems) are essentially absent from EATD's short translated answers, which explains the failure to transfer; the original Chinese answers keep more signal than their translations.
+\end{abstract}
+
+\section{Introduction}
+Limited access to mental healthcare resources hinders timely depression diagnosis, which has made text-based detection an important research direction~\cite{lan-etal-2025-depression}. Transformer-based language models have shown strong results in identifying mental health issues from text~\cite{GRECO2023204}, and fine-tuned large language models have reached accuracy of nearly 96 percent in detecting depression in social media posts~\cite{SHAH2025100311}. Clinical interview corpora are harder to model: DAIC-WOZ~\cite{gratch2014distress,ringeval2019avec} contains long interviews with a virtual agent, while EATD~\cite{shen2022automatic} contains three short spoken answers per student. Sood et al.~\cite{sood2023enhancing} pool several such corpora into one dataset (I-DAIC) and evaluate on a single mixed split, which hides how well a model works on a corpus it has not seen.
+
+This project has three goals. First, we compare the linguistic characteristics of EATD and DAIC-WOZ (vocabulary, sentence length, pronoun use, sentiment and clinically motivated cues) and determine how these differences affect depression-detection models. Second, we develop detection models with traditional NLP methods (TF-IDF) and pretrained language models (BERT, RoBERTa) and evaluate them within each dataset, across datasets, and on the combined dataset. Third, we analyze how the linguistic differences between the datasets explain the changes in model performance, in particular in cross-dataset evaluation. We expect that models do not generalize across corpora, and that the reasons can be found in how participants speak and how the labels are defined.
+
+\input{report_progress}
+
+\section{Problem Formulation}\label{sec:problem}
+Prior work on interview-based depression detection formulates the task as estimating the probability of depression, $P(y = 1 \mid x)$, for a single interview transcript $x$~\cite{sood2023enhancing}. We instead formulate the problem per source and treat the difference between EATD and DAIC-WOZ as a distribution shift whose effect on model performance we aim to measure and explain.
+
+\paragraph{Data and notation.}
+Let
+\begin{equation}
+\mathcal{D}^{s} = \{(x_i, y_i)\}_{i=1}^{N_s}, \qquad s \in \{\mathrm{E}, \mathrm{W}\},
+\end{equation}
+denote a corpus, where $\mathrm{E}$ and $\mathrm{W}$ index EATD and DAIC-WOZ, with $N_{\mathrm{E}} = 162$ (30 depressed) and $N_{\mathrm{W}} = 189$ (107 training, 35 development and 47 test sessions; 56 depressed). The input $x_i = (w_{1}, \dots, w_{L_i})$ is the token sequence of participant $i$'s own utterances; interviewer prompts are removed. For EATD, $x_i$ is the English translation of the original Chinese answers. The length $L_i$ often exceeds the 512-token limit of BERT-style encoders. The output is a binary label $y_i \in \{0, 1\}$ (1 = depressed), defined by each corpus' own instrument:
+\begin{equation}
+y_i^{\mathrm{W}} = \mathbf{1}\big[\text{PHQ-8}_i \ge 10\big], \qquad
+y_i^{\mathrm{E}} = \mathbf{1}\big[\text{SDS}_i \ge 53\big].
+\end{equation}
+The two corpora can therefore differ at three levels: the input distribution $P^{s}(x)$ (language origin, interview format, topics), the label prior $P^{s}(y)$ (about 30\% versus 19\% depressed), and possibly the conditional $P^{s}(y \mid x)$, since the labels come from different questionnaires.
+
+\paragraph{Task.}
+We learn a scoring function
+\begin{equation}
+f_{\theta} = g \circ h : \mathcal{X} \rightarrow [0, 1], \qquad f_{\theta}(x) \approx P(y = 1 \mid x),
+\end{equation}
+where $h$ maps a transcript to a fixed-size representation (TF-IDF, or a BERT/RoBERTa encoding after a long-text strategy such as truncation or chunking) and $g$ is a classifier. The prediction is $\hat{y} = \mathbf{1}[f_{\theta}(x) \ge \tau]$, where the threshold $\tau$ is selected on training or development data only. Because depressed participants are the minority class, $\theta$ is learned by minimizing a class-weighted cross-entropy loss:
+\begin{equation}
+\mathcal{L}(\theta) = -\frac{1}{|\mathcal{D}_{\mathrm{tr}}|} \sum_{(x, y) \in \mathcal{D}_{\mathrm{tr}}}
+\Big[ \alpha_{1}\, y \log f_{\theta}(x) + \alpha_{0}\, (1 - y) \log\big(1 - f_{\theta}(x)\big) \Big],
+\end{equation}
+where each class weight $\alpha_{c}$ is inversely proportional to the frequency of class $c$. For a transcript split into chunks $x^{(1)},\dots,x^{(K)}$ (Window strategy), $f_\theta(x) = \frac{1}{K}\sum_k f_\theta(x^{(k)})$.
+
+\paragraph{Evaluation settings.}
+Let $M(f_{A}; B)$ denote the performance of a model trained on data $A$ and tested on data $B$, measured by Macro-F1, depressed-class F1 ($F1_{\text{dep}}$) and AUROC. We define three settings:
+\begin{enumerate}
+\item \textbf{Within-dataset:} $A$ and $B$ come from the same corpus $\mathcal{D}^{s}$ (held-out test participants, average of 5 seeds).
+\item \textbf{Cross-dataset:} $A = \mathcal{D}^{s}$ and $B = \mathcal{D}^{t}$ with $s \neq t$ ($\mathrm{E} \rightarrow \mathrm{W}$ and $\mathrm{W} \rightarrow \mathrm{E}$), without using any target labels (zero-shot transfer).
+\item \textbf{Combined-dataset:} $A = \mathcal{D}^{\mathrm{E}} \cup \mathcal{D}^{\mathrm{W}}$, with results reported separately on each corpus (Section~\ref{sec:combined}).
+\end{enumerate}
+The cost of transfer and the effect of pooling are measured by
+\begin{equation}
+\Delta_{s \rightarrow t} = M(f_{t}; \mathcal{D}^{t}) - M(f_{s}; \mathcal{D}^{t}), \qquad
+\Delta^{\cup}_{t} = M(f_{\mathrm{E} \cup \mathrm{W}}; \mathcal{D}^{t}) - M(f_{t}; \mathcal{D}^{t}).
+\end{equation}
+
+\paragraph{Linking linguistic differences to performance.}
+Each transcript is described by a linguistic profile $\psi(x) = \big(\psi_{1}(x), \dots, \psi_{K}(x)\big)$ covering lexical statistics, sentiment and clinically motivated cues. For each feature $k$ we quantify the corpus difference $d_{k}$ and, within each corpus, how strongly the feature is associated with the label, $r_{k}^{s}$ (Cohen's $d$). We ask:
+\begin{enumerate}
+\item[\textbf{Q1}] Do features with larger corpus difference $d_{k}$ account for larger generalization gaps $\Delta_{s \rightarrow t}$?
+\item[\textbf{Q2}] Is the association $r_{k}^{s}$ between a cue (e.g.\ negative affect) and depression stronger in one corpus than in the other?
+\item[\textbf{Q3}] Does machine translation introduce patterns into EATD that models exploit or lose? (Section~\ref{sec:q3} compares the original Chinese and the translated input.)
+\end{enumerate}
+
+\section{Methods}\label{sec:methods}
+\input{report_methods}
+
+\section{Datasets and Experiments}\label{sec:experiments}
+
+\subsection{Datasets and Statistics}
+This study uses two clinical interview benchmark datasets for depression detection, \textbf{DAIC-WOZ} and \textbf{EATD}, both accessed via the I-DAIC repository~\cite{sood2023enhancing}.
+\begin{itemize}
+    \item \textbf{DAIC-WOZ}: semi-structured clinical interviews conducted by an animated virtual agent (Ellie). The official splits comprise 189 sessions (107 training, 35 development and 47 test). Each participant has a PHQ-8 score, giving binary labels Depressed (PHQ-8 $\ge 10$, 56 participants, about 30\%) and Non-depressed (PHQ-8 $< 10$).
+    \item \textbf{EATD}: structured interviews with 162 Chinese college student volunteers, translated into English. Participants are assessed with the Zung Self-Rating Depression Scale (SDS); scores $\ge 53$ count as depressed (30 depressed vs.\ 132 non-depressed participants).
+\end{itemize}
+
+\input{report_experiments}
+
+\input{report_combined}
+
+\input{report_task1}
+
+\input{report_task3}
+
+\input{report_q3}
+
+\section{Project Management}
+
+\paragraph{Roles and Responsibilities:}
+\begin{itemize}
+    \item \textbf{Elif Arioz:}  Elif Prepared the DAIC-WOZ and EATD data (cleaning, labels, splits) and built the within-dataset detection experiments: a tuned TF-IDF + Logistic Regression baseline and fine-tuned BERT and RoBERTa with Base and Window strategies, averaged over 5 seeds. Also, completed documentation of the progress.
+    \item \textbf{ChienHua(Liam) Li:} ChienHua(Liam) analyzed the label distributions (depression labels, PHQ-8 scores, class imbalance, splits), topic distributions, and sentiment and emotion patterns of EATD and DAIC-WOZ. Combined these findings with Selina's into one data analysis report.
+    \item \textbf{Jou Chun(Selina) Lai:} Jou Chun(Selina) analyzed the lexical characteristics (vocabulary, lexical diversity, sentence length, pronoun usage, emotion-related words) and semantic characteristics (text embeddings) of EATD and DAIC-WOZ. Combined these findings with Liam's into one data analysis report.
+    \item \textbf{Jiazhou(Jojo) Wang:} Jiazhou(Jojo) Prepared the DAIC-WOZ and EATD data (cleaning, labels, splits) and built the cross-dataset detection experiments: a tuned TF-IDF + Logistic Regression baseline and fine-tuned BERT and RoBERTa with Base and Window strategies, averaged over 5 seeds.  Also, completed documentation of the progress.
+\end{itemize}
+
+\input{report_pm}
+
+\subsection{Project Timeline and Key Milestones}
+Table~\ref{tab:timeline} lists the planned tasks of the semester and where the team stands at the midterm. The first two phases are complete; the cross-dataset and combined-dataset experiments, the Task 1 and Task 3 analyses and the Chinese--English comparison are done, and the remaining work is E-DAIC, LLM-based classifiers, human validation of the LLM ratings and the final write-up.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Project timeline, milestones and current status (as of the midterm report).}
+\label{tab:timeline}
+\begin{tabular}{@{}p{0.12\linewidth}p{0.42\linewidth}p{0.18\linewidth}p{0.20\linewidth}@{}}
+\toprule
+\textbf{Timeline} & \textbf{Key Tasks and Deliverables} & \textbf{Milestone} & \textbf{Status} \\
+\midrule
+\textbf{Weeks 1--3} & Literature review, dataset acquisition (IDAIC / DAIC-WOZ), environment setup, and proposal submission. & \textbf{Project Proposal} & Done \\
+\textbf{Weeks 4--7} & Preprocessing text pipelines; Task 1 linguistic profiling (topics, sentiment, POS); implementation of TF-IDF and initial BERT baselines. & \textbf{Midterm Report} & Pipelines, TF-IDF/BERT/RoBERTa baselines and Task 1 profiling (lexical, topics, embeddings) done \\
+\textbf{Weeks 8--11} & Cross-dataset transfer tests (EATD $\leftrightarrow$ DAIC-WOZ); combined-dataset training; LLM zero/few-shot evaluations; hyperparameter tuning. & Experimental Completion & Cross-dataset, combined-dataset and tuning done; LLM classifiers and E-DAIC planned \\
+\textbf{Weeks 12--14} & Task 3 correlation analysis linking linguistic shifts to model degradation; code refactoring; final report write-up and presentation prep. & \textbf{Final Report \& Presentation} & First Task 3 analysis and Chinese--English test done; to be extended \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Conclusion}
+\input{report_conclusion}
+
+\bibliographystyle{plain}
+\bibliography{ref,ref_midterm}
+
+\end{document}

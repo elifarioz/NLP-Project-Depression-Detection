@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+IDAIC/
+.DS_Store
+# plot PNGs saved to the repo root when running 04_linguistic_analysis.ipynb
+/*.png
