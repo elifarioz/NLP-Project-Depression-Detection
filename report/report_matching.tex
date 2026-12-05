@@ -1,0 +1,43 @@
+% Length- and topic-matching intervention -- numbers from 07_length_topic_matching.ipynb (matching_summary.csv)
+% Figure: report/figs/matching_results.png (analysis/make_matching_fig.py). Needs graphicx, booktabs, float.
+\subsection{Removing the Length and Topic Mismatch}\label{sec:matching}
+Section~\ref{sec:task3} shows that the corpora differ in length (about 1,450 versus 100 words per participant) and in topic (a free-ranging clinical interview versus three fixed questions about relaxing, a memorable experience and a recent quarrel). Those analyses are correlational. Here we test whether the two differences \emph{cause} the failed transfer: we change only the DAIC-WOZ input so that it resembles EATD, leave EATD untouched, and repeat the cross-dataset evaluation.
+
+\paragraph{Setup.} We build five versions of each DAIC-WOZ participant's text (Table~\ref{tab:matching}). For topic matching we use Ellie's prompts in the raw transcripts: we keep the participant's answers to the questions on EATD's three topics (``what do you do to relax'', ``good mood'', ``ideal weekend''; ``most memorable experience'', ``dream job'', ``most proud''; ``last time you argued'', ``really mad'', ``regret'', ``when you're annoyed''). An answer runs until Ellie asks a new question; her backchannels and probes (``tell me more about that'') do not end it, and her own words are never model input. Four participants have no matching answer (including 440, whose transcript has no prompts) and are excluded from every condition, leaving 185 (46 in the test split). Each piece is scored separately and the probabilities are averaged per participant. We run the tuned TF-IDF + LR of the cross-dataset experiments (Tables~\ref{tab:xdaic} and~\ref{tab:xeatd}; same 120-candidate search, CV folds grouped by participant) and RoBERTa-base with the learning rates selected within each dataset (5 seeds). Decision thresholds come from source data only. A fixed TF-IDF + LR ``which corpus?'' classifier (repeated 5-fold CV) measures how distinguishable each version is from EATD.
+
+\begin{table}[H]
+\centering\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrcccccc}
+\toprule
+ & & \multicolumn{2}{c}{\textbf{Within DAIC-WOZ}} & \multicolumn{2}{c}{\textbf{DAIC-WOZ $\rightarrow$ EATD}} & \multicolumn{2}{c}{\textbf{EATD $\rightarrow$ DAIC-WOZ}} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+\textbf{DAIC-WOZ input} & \textbf{Words/piece} & TF-IDF & RoBERTa & TF-IDF & RoBERTa & TF-IDF & RoBERTa \\
+\midrule
+A. Full transcript & 1,446 & 0.65 & 0.74 $\pm$ 0.02 & 0.53 & 0.54 $\pm$ 0.03 & 0.48 & 0.54 $\pm$ 0.04 \\
+B. Random excerpt (length of C) & 462 & 0.56 $\pm$ 0.12 & 0.70 $\pm$ 0.09 & 0.49 $\pm$ 0.05 & 0.51 $\pm$ 0.03 & 0.47 $\pm$ 0.03 & 0.57 $\pm$ 0.02 \\
+C. Topic-matched answers & 462 & 0.47 & 0.70 $\pm$ 0.06 & 0.47 & 0.54 $\pm$ 0.03 & 0.52 & 0.53 $\pm$ 0.03 \\
+D. 100-word excerpts & 100 & 0.73 & 0.65 $\pm$ 0.05 & 0.48 & 0.51 $\pm$ 0.02 & 0.48 & 0.54 $\pm$ 0.04 \\
+E. Topic-matched 100-word excerpts & 100 & 0.46 & 0.52 $\pm$ 0.09 & 0.61 & 0.48 $\pm$ 0.05 & 0.49 & 0.49 $\pm$ 0.03 \\
+\bottomrule
+\end{tabular}}
+\caption{Test AUROC for five versions of the DAIC-WOZ input (EATD unchanged, 97 words per text). RoBERTa: mean $\pm$ std over 5 seeds; TF-IDF: one deterministic run (condition B: mean $\pm$ std over 5 excerpt seeds). Participant-bootstrap 95\% CIs of the TF-IDF runs span about $\pm$0.16--0.19 within DAIC-WOZ (46 test participants) and $\pm$0.09--0.12 across datasets (Figure~\ref{fig:matching}). The corpus classifier separates DAIC-WOZ from EATD with AUROC 1.00 in every condition.}
+\label{tab:matching}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figs/matching_results.png}
+\caption{Test AUROC per DAIC-WOZ input condition. Whiskers: participant-bootstrap 95\% CI for the deterministic TF-IDF runs, $\pm$ std over 5 runs otherwise. Dashed line: chance.}
+\label{fig:matching}
+\end{figure}
+
+\paragraph{Matching length and topic does not make the corpora alike.} The corpus classifier still reaches AUROC 1.00 in all five conditions, and still 1.00 after removing fillers and discourse markers (``um'', ``uh'', ``you know'', ``like''). Once length and topic are matched (condition E), the words that give DAIC-WOZ away are those of spontaneous speech (``know'', ``just'', ``really'', ``guess'', ``probably''), and those that give EATD away are the connectives of short translated written answers (``because'', ``then'', ``also'', ``very'', ``should'', ``may''). The remaining gap is one of register and translation, not of length or topic.
+
+\paragraph{Transfer stays at chance.} Across the 20 cross-dataset cells, AUROC lies between 0.47 and 0.57, with one exception: TF-IDF trained on topic-matched 100-word excerpts reaches 0.61 on EATD. That result comes from a single tuned run whose 95\% CI reaches 0.50, and RoBERTa in the same condition scores 0.48 $\pm$ 0.05, so we do not read it as an effect. Neither shortening the interviews (A$\rightarrow$D) nor restricting them to EATD's topics (B$\rightarrow$C, D$\rightarrow$E) recovers transfer in either direction. RoBERTa trained on DAIC-WOZ also keeps labelling most EATD participants as depressed (depressed-class recall 0.60--1.00, macro-F1 0.16--0.31): the source threshold does not carry over.
+
+\paragraph{In DAIC-WOZ, EATD's topics carry little depression signal.} The within-dataset column shows why topic matching cannot help. Shortening the input keeps much of the signal (TF-IDF 0.65 $\rightarrow$ 0.73, RoBERTa 0.74 $\rightarrow$ 0.65 for 100-word excerpts), but keeping only the answers to EATD-like questions removes most of the signal at EATD length (TF-IDF 0.73 $\rightarrow$ 0.46, RoBERTa 0.65 $\rightarrow$ 0.52 for D versus E). The same drop appears for TF-IDF at full topic length (0.56 for random excerpts versus 0.47), while RoBERTa holds 0.70 in both. This suggests that the depression cues models exploit in DAIC-WOZ sit mainly in the answers to Ellie's other questions, many of them symptom-oriented (sleep, recent mood, diagnosis, behaviour changes), in line with the large effect sizes for sleep and negative affect in Table~\ref{tab:effects}; we did not test those answers in isolation. EATD's three questions do not target those symptoms.
+
+\paragraph{Interpretation.} Length and topic differences are real but do not explain the failed transfer on their own. Three factors remain: (i) a register and translation gap that no input matching removes (corpus AUROC 1.00), (ii) the loss of signal in translation (Section~\ref{sec:q3}), and (iii) a content mismatch, since the questions EATD asks are the ones that carry the least depression signal in DAIC-WOZ. Better transfer therefore needs symptom-oriented content in both corpora or a model that does not depend on surface wording (for example LLM ratings of PHQ-8 items), not only more similar inputs.
+
+\paragraph{Limitations.} Topic matching relies on keyword rules over Ellie's prompts, and an answer may drift off topic before her next question. The DAIC-WOZ test split has 46 participants, so single TF-IDF runs carry wide intervals. The tuned TF-IDF result also depends on the CV folds used for the search: with notebook 01's folds the full-transcript model reaches 0.74 instead of 0.65 (0.68 on all 189 participants with this notebook's folds). The 30 comparisons are not corrected for multiple testing.

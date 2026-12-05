@@ -1,0 +1,6 @@
+condition,corpus_auroc,corpus_auroc_no_fillers
+A. Full transcript,1.0,1.0
+B. Random excerpt,1.0,1.0
+C. Topic-matched,1.0,1.0
+D. 100-word excerpts,1.0,1.0
+E. Topic-matched 100-word excerpts,1.0,1.0
