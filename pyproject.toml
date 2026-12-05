@@ -12,8 +12,6 @@ dependencies = [
     "ipykernel",
     "jupyter",
     "nbconvert",
-    # the notebooks run `%pip install -q transformers`, which needs pip in the venv
-    "pip",
 ]
 
 [tool.uv]
