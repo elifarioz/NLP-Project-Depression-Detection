@@ -45,10 +45,13 @@ data preparation: `data/daicwoz.csv` (189 participants, official split) and `dat
 | 5 | `04_linguistic_analysis.ipynb` (Task 1) | both `data/*.csv`, `all_csv_nlp/` | printed lexical statistics, comparison plots (PNGs in the working directory) |
 | 6 | `05_combined_dataset.ipynb` | both `data/*.csv` | `combined_tfidf_results.csv` |
 | 7 | `06_q3_chinese_vs_translation.ipynb` (Q3) | `mentalHealth_bt.json`, `data/eatd.csv`, `data/eatd_sds_scores.csv` | `q3_tfidf_results.csv` |
+| 8 | `07_length_topic_matching.ipynb` (Task 3 intervention) | both `data/*.csv`, `all_csv_nlp/`, both `*_transformer_results.csv` (learning rates) | `matching_corpus_auroc.csv`, `matching_tfidf_runs.csv`, `matching_transformer_runs.csv`, `matching_summary.csv`, `report/figs/matching_results.png` |
 
 Steps 1 and 3 can run in either order; step 4 needs the learning rates selected in steps 2 and 3
 (otherwise it silently falls back to lr = 2e-5 and the numbers differ from the report). Steps 5-7
-are independent of each other and of steps 2 and 4.
+are independent of each other and of steps 2 and 4. Step 8 reads the learning rates selected in steps 2
+and 3; its RoBERTa section takes about an hour on an RTX 4090 (set `RUN_TRANSFORMERS = False` to reuse the
+committed `matching_transformer_runs.csv`).
 
 ## Where each reported result comes from
 
@@ -63,6 +66,7 @@ are independent of each other and of steps 2 and 4.
 | Task 1 lexical statistics and MiniLM embedding plots | `04_linguistic_analysis.ipynb` |
 | Combined-dataset table | `05_combined_dataset.ipynb` → `combined_tfidf_results.csv` |
 | Q3 table (Chinese vs. translations) | `06_q3_chinese_vs_translation.ipynb` → `q3_tfidf_results.csv` |
+| Length- and topic-matching table and figure (`report/report_matching.tex`, `report/figs/matching_results.png`) | `07_length_topic_matching.ipynb` → `matching_summary.csv` (per-run rows in `matching_tfidf_runs.csv`, `matching_transformer_runs.csv`, corpus classifier in `matching_corpus_auroc.csv`); figure redrawn by `analysis/make_matching_fig.py` |
 | Task 1 LDA topic table and OpenAI (`text-embedding-3-small`) numbers; Task 3 LLM ratings | analysis scripts still to be integrated from the team (require the OpenAI API and the cached ratings) |
 
 ## Reproducibility notes
